@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { Vertex, Edge, StitchTypes } from "../Stitches";
+import { StitchTypes } from "../domain/Stitches";
+import type { PositionedVertex, PositionedEdge } from "./positionings";
 
 const EdgeTypeColors = {
     "insert": "red",
@@ -58,7 +59,7 @@ export class GraphScene {
         this.scene.add(this.light);
     }
 
-    modelGraph(graph: { nodes: Vertex[], edges: Edge[] }) {
+    modelGraph(graph: { nodes: PositionedVertex[], edges: PositionedEdge[] }) {
         this.clearScene();
         this.createNodes(graph.nodes);
         this.createEdges(graph.edges);
@@ -74,32 +75,32 @@ export class GraphScene {
     }
 
     
-    private createNodes(nodes: Vertex[]) {
+    private createNodes(nodes: PositionedVertex[]) {
         const geometry = sharedResources.sphereGeo;
 
         for (const n of nodes) {
-            if(n.type === StitchTypes.HL)
+            if(n.data.type === StitchTypes.HL)
                 continue;
-            const material = this.renderer.getMaterial(this._renderYarnColor ?? (n.type == StitchTypes.HL ? "green" : n.type == StitchTypes.CH ? "yellow" : "white"));;
+            const material = this.renderer.getMaterial(this._renderYarnColor ?? (n.data.type == StitchTypes.HL ? "green" : n.data.type == StitchTypes.CH ? "yellow" : "white"));;
             const mesh = new THREE.Mesh(geometry, material);
             mesh.position.set(n.x??0, -(n.y??0), n.z??0);
             mesh.scale.set(this.sizeFactor, this.sizeFactor, this.sizeFactor)
             this.scene.add(mesh);
-            this.nodeMeshMap.set(n.id, mesh);
+            this.nodeMeshMap.set(n.data.id, mesh);
         }
     }
 
-        private createEdges(edges: Edge[]) {
+        private createEdges(edges: PositionedEdge[]) {
         const geometry = sharedResources.cylinderGeo;
         for (const e of edges) {
-            if(!(e.type == "insert" || e.type == "prev" || e.type == "simInsert" || e.type == "slst"))
+            if(!(e.data.type == "insert" || e.data.type == "prev" || e.data.type == "simInsert" || e.data.type == "slst"))
                 continue;
-            const a = this.nodeMeshMap.get(e.target.id);
-            const b = this.nodeMeshMap.get(e.source.id);
+            const a = this.nodeMeshMap.get(e.target.data.id);
+            const b = this.nodeMeshMap.get(e.source.data.id);
             if (!a || !b) continue;
             const dist = a.position.distanceTo(b.position);
 
-            const material = this.renderer.getMaterial(this._renderYarnColor ?? EdgeTypeColors[e.type]);
+            const material = this.renderer.getMaterial(this._renderYarnColor ?? EdgeTypeColors[e.data.type]);
             const mesh = new THREE.Mesh(geometry, material);
 
             // resize

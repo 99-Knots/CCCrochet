@@ -1,7 +1,5 @@
-import {forceSimulation, forceLink, forceManyBody, forceCollide, forceRadial} from "d3-force-3d";
 import {Edge, Vertex, Hole, Support, StitchTypes, StitchType, Modifier, type EdgeType, type Stitch} from "./Stitches"
-import { forceCollinearSupport, forceAngularOrder } from "./forces";
-import { selectWeightedRandom } from "./random";
+import { selectWeightedRandom } from "../random";
 import { type PatternRules } from "./ruleProcessing";
 
 
@@ -11,13 +9,13 @@ export class Pattern {
     private currentRow: number = 0;
     firstStitchID: string;
     baseRadius: number = 0;
-    private prevMap = new Map<Vertex, Vertex>();    // mapping stitch to previous one
-    private nextMap = new Map<Vertex, Vertex>();    // mapping stitch to following one
+    prevMap = new Map<Vertex, Vertex>();    // mapping stitch to previous one
+    nextMap = new Map<Vertex, Vertex>();    // mapping stitch to following one
 
     private parentMap = new Map<Vertex, {parent: Vertex, edge: Edge}[]>();   // all stitches a given stitch has been inserted into
     private insertMap = new Map<Vertex, {child: Vertex, edge: Edge}[]>();   // all stitches inserted into a given stitch
 
-    private sortedLayers: (Vertex[])[] = [];
+    sortedLayers: Vertex[][] = [];
     rowRulesets: PatternRules = [];
     usedStitches = new Map<string, {stitch: StitchType, modifier: Modifier}>;
     usedRules: number[][] = []; // indices of rules used per row
@@ -25,9 +23,6 @@ export class Pattern {
     constructor(startLayout?: 0 | 1) {
         if(!startLayout){
             const firstStitch = new Vertex("0", StitchTypes.MC, 0);
-            firstStitch.fx = 0;
-            firstStitch.fy = 0;
-            firstStitch.fz = 0;
             this.firstStitchID = firstStitch.id;
             this.addVertex(firstStitch);
             this.usedStitches.set(firstStitch.type.toString(), {stitch: firstStitch.type, modifier: Modifier.NO});
@@ -70,7 +65,7 @@ export class Pattern {
         }
         
         this.addEdge(lastID, firstCh.id, "slst");
-        arrangeRadially(chains, n/(2*Math.PI)*20, true);
+        //arrangeRadially(chains, n/(2*Math.PI)*20, true);
         return hole;
     }
 
@@ -123,7 +118,6 @@ export class Pattern {
 
             if(currentPrev) {
                 // only consider rules that are applicable and do not use more stitches than are available in the previous row
-                // TODO: why was this not a problem before? -> probably because creating parent list directly from consumes, so no need to verify all were picked
                 // -> every ruleset requires at least one rule that only consumes one stitch!
                 const newRules = this.rowRulesets[this.rowRulesets.length-1].filter( r => r["category"] == currentPrev.type.category && (i+Math.max(...r["consume"]) < previousRowIDs.length) );
                 const idx = selectWeightedRandom(newRules);
@@ -153,11 +147,9 @@ export class Pattern {
                     }
                     this.addVertex(stitch);
 
-                    // TODO: see if continue to skip chains etc or if check in next iter before rule application
                     if(stitch.type.category == "insert")
                         newIDs.push(stitch.id);
 
-                    // TODO: how to adapt this for holes?
                     if(previousID)
                         this.addEdge(stitch.id, previousID, "prev");
                     
@@ -237,12 +229,10 @@ export class Pattern {
     }
 
     private addHole(hole: Hole, idBefore: string, idAfter: string) {
-        // TODO: remove need for before and after?
         const before = this.vertices.get(idBefore);
         const after = this.vertices.get(idAfter);
         if(before && after){
             this.addVertex(hole);
-            //this.edges = this.edges.filter(e => !(e.target == hole) && !(e.source == hole));
             this.edges = this.edges.filter(e => !(e.source === hole && e.type === "prev") && !(e.target === hole && e.type === "prev"));
             let prev = before.id;
             this.addEdge(before.id, hole.id, "surround");
@@ -284,101 +274,11 @@ export class Pattern {
         return pattern.join("\n");
     }
 
-    force3D() {
-        // initiate with radial layout to reduce twists and crossings
-        const stretchFactor = 8;
-        const layers = this.sortedLayers;
-        for (const l of layers) {
-            const angle = 2 * Math.PI / l.length;
-            l.forEach( (v, index) => {
-                v.x = v.layer * stretchFactor * Math.cos(index * angle);
-                v.y = v.layer * stretchFactor * Math.sin(index * angle);
-                v.z = (Math.random() - 0.5) * v.layer * stretchFactor * 0.5; // random ruffle for the outer layers
-            });
-        }
-
-        const supportVerts = Array.from(this.vertices.values()).filter(v => v.type == StitchTypes.SP);
-        const simNodes = layers.flat().concat(supportVerts);
-        const simulation = forceSimulation(simNodes, 3) // adjust strength based on edge type  
-            .force("supports", forceCollinearSupport(this.edges)) 
-            .force("link", forceLink<Vertex, Edge>(this.edges)
-                .distance(( e: Edge) => e.length)
-                .strength( (e: Edge) => {
-                    switch (e.type) {
-                        case "support": 
-                            return 0.0;
-                        case "insert": 
-                        case "simInsert":
-                            return e.target instanceof Hole ? 0.0 : 2.0;
-                        case "surround": 
-                            return 0.5; // Allow the hole center to be flexible
-                        case "prev": 
-                            return 2.0;
-                        default: 
-                            return 0.1;
-                    }
-                })
-                .iterations(10))
-            .force("charge", forceManyBody().strength((v: Vertex) => (v.type == StitchTypes.SP) ? 20 : (v.type == StitchTypes.CH) ? -40 : -80))
-            .force("collide", forceCollide( (v: Vertex) => (v.type == StitchTypes.SP) ? 0 : (v.type == StitchTypes.CH) ? 1 : 10))
-            .stop();
-
-        const MAX_TICKS = 500; 
-        for (let i = 0; i < MAX_TICKS; i++) {
-            simulation.tick();
-            
-            if (simulation.alpha() < simulation.alphaMin()) 
-                break;
-        }
-        return simNodes;
-    }
-
-    force2D() {
-        // initiate with radial layout to reduce twists and crossings
-        const stretchFactor = 8;
-        const layers = this.sortedLayers;
-        for (const l of layers) {
-            arrangeRadially(l, stretchFactor*2 * l[0].layer)
-        }
-        
-        const supportVerts = Array.from(this.vertices.values()).filter(v => v.type == StitchTypes.SP);
-        const simNodes = layers.flat().concat(supportVerts);
-        
-        const simulation = forceSimulation(simNodes, 2)
-            .force("link", forceLink<Vertex, Edge>(this.edges).distance( (e: Edge) => e.length*stretchFactor).strength( (e: Edge) => {
-                switch (e.type) {
-                    case "simInsert":
-                    case "insert": return 1.0;
-                    case "surround": return 0.3;
-                    case "prev": return 0.4;
-                    case "support": return 0.0;
-                    default: return 0.1;
-                }
-            }).iterations(8))
-            .force("charge", forceManyBody().strength(-10))
-            .force("collide", forceCollide().radius(1))
-            .force("radial", forceRadial<Vertex>(v => v.layer*stretchFactor*3, 0, 0).strength(0.5))
-            .force("supports", forceCollinearSupport(this.edges))
-            .force("angularOrder", forceAngularOrder(this.prevMap, this.nextMap, 0.4))
-            .stop();
-
-        simulation.alpha(0.5);
-        const MAX_TICKS = 500; 
-        for (let i = 0; i < MAX_TICKS; i++) {
-            simulation.tick();
-            
-            if (simulation.alpha() < simulation.alphaMin()) 
-                break;
-        }
-        return simNodes;
-    }
-
     private sortNodes(includeHoles?: boolean) {
         // if no selection defined, use all stitches
         const stitches = Array.from(this.vertices.values());
 
-        // 
-        const stitchSet = new Set(stitches);    // leftover from 
+        const stitchSet = new Set(stitches);
         const sorted = new Set<Vertex>();
 
         // find the first stitch by finding the one with no previous one
@@ -438,24 +338,4 @@ export class Pattern {
         layered.push(currentLayerList);
         return layered;
     }
-}
-
-
-
-function arrangeRadially(vertices: Vertex[], radius: number, fix?: boolean) {
-    const angle = 2*Math.PI / vertices.length;
-    vertices.forEach( (v, index) => {
-        if (fix) {
-            v.fx = radius * Math.cos(index * angle); 
-            v.fy = radius * Math.sin(index * angle);
-            v.fz = 0;
-        }
-        else
-        {
-            v.x = radius * Math.cos(index * angle); 
-            v.y = radius * Math.sin(index * angle);
-            v.z = 0;
-        }
-    });
-
 }

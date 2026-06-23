@@ -1,6 +1,6 @@
-import restrictions from "./assets/metaRestrictions.json";
+import restrictions from "../assets/metaRestrictions.json";
 import { type Stitch, Modifier } from "./Stitches"
-import * as random from "./random"
+import * as random from "../random"
 
 
 const upperConsumeLimit = restrictions.limits.consume;
@@ -12,7 +12,7 @@ const upperStitchSkipLimit = restrictions.limits.stitchSkip;
 
 // TODO
 const limitMutations = true;
-const mutationRate = 0.01;
+const mutationRate = 0.05;
 
 
 type RuleStitchMod = {type: "" | "l" | "p", position: "f" | "b"}
@@ -220,7 +220,9 @@ const crosses: Crossbreed[] = [
 
             return replaceable1.flatMap( i => {
                 const options = new Set<Stitch>;
-                replaceable2.forEach( j => {  options.add(r2.produce[j].type) });
+                for (const j of replaceable2) {  
+                    options.add(r2.produce[j].type) 
+                };
                 options.delete(r1.produce[i].type);
                 if(options.size > 0)
                     return [{type: "stitchType", idx: i, options: options} as CrossStitchTypeCandidate];
@@ -244,12 +246,12 @@ const crosses: Crossbreed[] = [
 
             return replaceable1.flatMap( i => {
                 const options = new Set<Modifier>;
-                replaceable2.forEach( j => {  
+                for (const j of replaceable2) {  
                     if(r2.produce[j].modifier) 
                         options.add(r2.produce[j].modifier);
                     else
                         options.add(Modifier.NO); 
-                    });
+                };
                     
                 if(r1.produce[i].modifier)
                     options.delete(r1.produce[i].modifier);
@@ -277,10 +279,10 @@ const crosses: Crossbreed[] = [
             
             return expandable1.flatMap( i => {
                 const options: number[] = [];
-                expandable2.forEach( j => {
+                for (const j of expandable2) {
                     if(r2.produce[j].parameters.size !== r1.produce[i].parameters.size)
                         options.push(j);
-                });
+                };
                 if(options.length > 0)
                     return [{type: "holeSize", idx1: i, idx2: options}];
                 else
@@ -571,7 +573,7 @@ export function breedRulesets(parentGen: {ruleset: PatternRules, usages: number[
         for(let k=0; k<parent.ruleset.length; k++) {
             for(let l=0; l<parent.ruleset[k].length; l++) {
                 // take actual usage into account for next gen
-                parent.ruleset[k][l].weight = Math.ceil((parent.ruleset[k][l].weight + parent.usages[k][l]) / 2);
+                parent.ruleset[k][l].weight = Math.ceil((parent.ruleset[k][l].weight + parent.usages[k][l]/parent.usages[k].length) / 2);
             }
         }
     }
@@ -588,7 +590,7 @@ export function breedRulesets(parentGen: {ruleset: PatternRules, usages: number[
             const parent1 = parentGen[random.selectWeightedRandom(parentGen)].ruleset[l]
                 .filter( r => r.category === "insert" && r.produce.length === 1 && r.consume.length === 1);
 
-            // TODO: make sure parents are different? probably not
+            // make sure parents are different? probably not
             const parent2 = parentGen[random.selectWeightedRandom(parentGen)].ruleset[l]
                 .filter( r => r.category === "insert" && r.produce.length === 1 && r.consume.length === 1);
 

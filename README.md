@@ -3,9 +3,6 @@ A university project on generating simple crochet patterns for coral-esque freef
 
 > Check out the live version here! -> https://99-knots.github.io/CCCrochet/
 
-> If you crocheted any of the patterns please feel free to fill out this questionnaire: https://forms.gle/Sugdt8ZeussWZRXPA
-
-
 <img alt="screenshot of the website showing different models for the coral shapes and their patterns" src="https://github.com/user-attachments/assets/21304e6a-d57e-4199-a74a-a96c371e3dfd" />
 
 

@@ -1,8 +1,9 @@
-import { Edge, Vertex, Support, Hole } from "./Stitches"
+import { Support, Hole } from "../domain/Stitches"
+import type { PositionedVertex, PositionedEdge } from "./positionings";
 
 
-export function forceCollinearSupport(edges: Edge[]) {
-    let supportLinks: { support: Support; v1: Vertex; v2: Vertex; diff: number }[] = [];
+export function forceCollinearSupport(edges: PositionedEdge[]) {
+    let supportLinks: { support: PositionedVertex; v1: PositionedVertex; v2: PositionedVertex; diff: number }[] = [];
 
     function force(alpha: number) {
 
@@ -51,20 +52,20 @@ export function forceCollinearSupport(edges: Edge[]) {
     }
 
 
-    force.initialize = function (nodes: Vertex[]) {
+    force.initialize = function (nodes: PositionedVertex[]) {
         supportLinks = [];
 
-        const supports = nodes.filter(n => n instanceof Support) as Support[];
+        const supports = nodes.filter(n => n.data instanceof Support);
 
         for (const sp of supports) {
-            const spEdges = edges.filter(e => e.source == sp && e.type == "support");
+            const spEdges = edges.filter(e => e.source == sp && e.data.type == "support");
 
             if (spEdges.length == 2) {  // assumed that we only ever create support vertices with two base vertices
                 supportLinks.push({
                     support: sp,
                     v1: spEdges[0].target,
                     v2: spEdges[1].target,
-                    diff: sp.interpolationDiff ?? 0.5,
+                    diff: (sp.data as Support).interpolationDiff ?? 0.5,
                 });
             }
         }
@@ -76,12 +77,12 @@ export function forceCollinearSupport(edges: Edge[]) {
 
 
 
-export function forceAngularOrder(prevMap: Map<Vertex, Vertex>, nextMap: Map<Vertex, Vertex>, strength: number = 0.3) {
+export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVertex>, nextMap: Map<PositionedVertex, PositionedVertex>, strength: number = 0.3) {
 
     // list of vertices in prev-next order per layer
-    let layerVertices = new Map<number, Vertex[]>();
+    let layerVertices = new Map<number, PositionedVertex[]>();
 
-    function computeCentroid(verts: Vertex[]) {
+    function computeCentroid(verts: PositionedVertex[]) {
         let cx = 0;
         let cy = 0;
         let count = 0;
@@ -102,13 +103,13 @@ export function forceAngularOrder(prevMap: Map<Vertex, Vertex>, nextMap: Map<Ver
         return a;
     }
 
-    force.initialize = function(nodes: Vertex[]) {
+    force.initialize = function(nodes: PositionedVertex[]) {
         layerVertices = new Map();
         for (const v of nodes) {
-            if (v instanceof Hole || v instanceof Support) continue;
-            const list = layerVertices.get(v.layer) ?? [];
+            if (v.data instanceof Hole || v.data instanceof Support) continue;
+            const list = layerVertices.get(v.data.layer) ?? [];
             list.push(v);
-            layerVertices.set(v.layer, list);
+            layerVertices.set(v.data.layer, list);
         }
     };
 
@@ -116,18 +117,18 @@ export function forceAngularOrder(prevMap: Map<Vertex, Vertex>, nextMap: Map<Ver
         const centroids = new Map<number, {cx: number, cy: number}>();
 
         for (const [v, next] of nextMap) {
-            if (v instanceof Hole || v instanceof Support) continue;
+            if (v.data instanceof Hole || v.data instanceof Support) continue;
             const prev = prevMap.get(v);
             if (!prev || !next) continue;  // row-end stitches, skip
             if (v.x === undefined || v.y === undefined) continue;
             if (prev.x === undefined || prev.y === undefined) continue;
             if (next.x === undefined || next.y === undefined) continue;
 
-            if (!centroids.has(v.layer)) {
-                const layerVerts = layerVertices.get(v.layer) ?? [];
-                centroids.set(v.layer, computeCentroid(layerVerts));
+            if (!centroids.has(v.data.layer)) {
+                const layerVerts = layerVertices.get(v.data.layer) ?? [];
+                centroids.set(v.data.layer, computeCentroid(layerVerts));
             }
-            const { cx, cy } = centroids.get(v.layer)!;
+            const { cx, cy } = centroids.get(v.data.layer)!;
 
             const anglePrev = Math.atan2(prev.y - cy, prev.x - cx);
             const angleNext = Math.atan2(next.y - cy, next.x - cx);

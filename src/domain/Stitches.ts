@@ -1,4 +1,4 @@
-import stitchSymbols from "./assets/stitchSymbols.json"
+import stitchSymbols from "../assets/stitchSymbols.json"
 
 export type Stitch = "ss" | "sc" | "hdc" | "dc" | "tr" | "ch" | "hole" | "ring" | "support";
 
@@ -157,16 +157,6 @@ export class Vertex {
     layer: number;
     type: StitchType;
     doRender: boolean = true;
-    
-    x?: number;
-    y?: number;
-    z?: number;
-    vx?: number;
-    vy?: number;
-    vz?: number;
-    fx?: number;
-    fy?: number;
-    fz?: number;
 
     constructor(id: string, type: StitchType, layer: number) {
         this.id = "A"+id;
