@@ -1,9 +1,8 @@
 import chartIcon from '../assets/fpdc.svg?raw';
 import dnldIcon from '../assets/dnld.svg?raw';
 
-import { createSVG } from '../fileExport.ts'
 import { GraphRenderer } from '../rendering/render3D.ts';
-import { drawToSVG } from '../rendering/renderPattern.ts';
+import { drawToSVG, createSVG } from '../rendering/renderPattern.ts';
 import type { PositionLayout } from '../rendering/positionings.ts';
 
 
@@ -13,13 +12,15 @@ export class PatternCard {
     readonly container: HTMLElement;
     readonly color: string | null;
     readonly scene: HTMLElement;
+    private isRighthanded: boolean;
 
-    onDownload: (svg: SVGSVGElement) => void;
-    onSelectToggle: (value: boolean) => void;
+    private readonly onDownload: (svg: SVGSVGElement) => void;
+    private readonly onSelectToggle: (value: boolean) => void;
 
     constructor(
         patternLayout: PositionLayout, 
         color: string|null,
+        isRighthanded: boolean,
         onDownload: (svg: SVGSVGElement) => void,
         onSelectToggle: (value: boolean) => void
     ) {
@@ -29,7 +30,8 @@ export class PatternCard {
         this.onDownload = onDownload;
         this.onSelectToggle = onSelectToggle;
         this.color = color;
-
+        this.isRighthanded = isRighthanded;
+        this.adjustToHandedness();
 
         this.container = document.createElement("div");
         this.container.classList.add("card-border");
@@ -65,6 +67,7 @@ export class PatternCard {
         const dlBtn = document.createElement("button");
         dlBtn.innerHTML = `${dnldIcon}`;
         dlBtn.addEventListener("click", () => {
+            this.adjustToHandedness();
             this.onDownload(this.svg);
         });
         dlBtn.setAttribute("data-i18n", "download");
@@ -88,8 +91,13 @@ export class PatternCard {
         card.appendChild(controlsElem);
     }
 
-    adjustForHandedness(isRighthanded: boolean) {
-        if(isRighthanded)
+    setHandedness(isRighthanded: boolean) {
+        this.isRighthanded = isRighthanded;
+        this.adjustToHandedness();
+    }
+
+    private adjustToHandedness() {
+        if(this.isRighthanded)
             this.svg.setAttribute("transform", "scale(-1, 1)")
         else
             this.svg.setAttribute("transform", "scale(1, 1)")

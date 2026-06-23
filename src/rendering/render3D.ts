@@ -79,9 +79,9 @@ export class GraphScene {
         const geometry = sharedResources.sphereGeo;
 
         for (const n of nodes) {
-            if(n.data.type === StitchTypes.HL)
+            if (!n.data.doRender)
                 continue;
-            const material = this.renderer.getMaterial(this._renderYarnColor ?? (n.data.type == StitchTypes.HL ? "green" : n.data.type == StitchTypes.CH ? "yellow" : "white"));;
+            const material = this.renderer.getMaterial(this._renderYarnColor ?? (n.data.type.type == StitchTypes.SP.type ? "green" : n.data.type.type == StitchTypes.CH.type ? "yellow" : "white"));
             const mesh = new THREE.Mesh(geometry, material);
             mesh.position.set(n.x??0, -(n.y??0), n.z??0);
             mesh.scale.set(this.sizeFactor, this.sizeFactor, this.sizeFactor)

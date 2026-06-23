@@ -7,8 +7,7 @@ export function hideOverlay(overlay: HTMLElement) {
     overlay.classList.add("hidden");
     document.body.classList.remove("no-scroll");
     overlay.setAttribute("shownTutorial", "true");
-    if(overlay)
-        overlay.innerHTML = "Generating...";
+    overlay.innerHTML = "Generating...";
 }
 
 export function setupTutorial() {

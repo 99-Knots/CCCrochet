@@ -7,9 +7,9 @@ import type { PositionedVertex, PositionedEdge } from "./positionings";
 
 
 export class ForceSim {
-    vertices: Vertex[];
-    edges: Edge[];
-    layers: Vertex[][];
+    private vertices: Vertex[];
+    private edges: Edge[];
+    private layers: Vertex[][];
 
     constructor(pattern: Pattern) {
         this.vertices = Array.from(pattern.vertices.values());   // shallow copy to keep vertices but be able to reorder
@@ -18,7 +18,7 @@ export class ForceSim {
         this.layers = pattern.sortedLayers;
     }
 
-    createPositioningGraph() {
+    private createPositioningGraph() {
         const vertexToNodeMap = new Map<Vertex, PositionedVertex>();
 
         for (const v of this.vertices) {
@@ -39,13 +39,28 @@ export class ForceSim {
             else
                 return []
         });
+
         
-        return { layers: positionedLayers, links: links, vertices: Array.from(vertexToNodeMap.values()) };
+        const prevMap = new Map<PositionedVertex, PositionedVertex>();    // mapping stitch to previous one
+        const nextMap = new Map<PositionedVertex, PositionedVertex>();    // mapping stitch to following one
+
+        links.filter(l => l.data.type === "prev").forEach(l => {
+            prevMap.set(l.source, l.target);
+            nextMap.set(l.target, l.source);
+        });
+        
+        return { 
+            layers: positionedLayers, 
+            links: links, 
+            vertices: Array.from(vertexToNodeMap.values()),
+            prevMap: prevMap,
+            nextMap: nextMap
+        };
     }
 
     force3D() {
         const stretchFactor = 8;
-        const { layers, links, vertices } = this.createPositioningGraph();
+        const { layers, links, vertices, prevMap, nextMap } = this.createPositioningGraph();
         
 
         // initiate with radial layout with ruffles to reduce twists and crossings
@@ -104,15 +119,7 @@ export class ForceSim {
 
     force2D() {
         const stretchFactor = 8;
-        const { layers, links, vertices } = this.createPositioningGraph();
-
-        const prevMap = new Map<PositionedVertex, PositionedVertex>();    // mapping stitch to previous one
-        const nextMap = new Map<PositionedVertex, PositionedVertex>();    // mapping stitch to following one
-
-        links.filter(l => l.data.type === "prev").forEach(l => {
-            prevMap.set(l.source, l.target);
-            nextMap.set(l.target, l.source);
-        });
+        const { layers, links, vertices, prevMap, nextMap } = this.createPositioningGraph();
 
         const cell = layers[0]?.[0];
         if (cell) {

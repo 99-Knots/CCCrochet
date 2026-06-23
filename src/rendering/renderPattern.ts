@@ -70,6 +70,17 @@ export function drawSingleSymbol(stitch: StitchType, modifier: Modifier) {
 }
 
 
+
+export function createSVG() {
+    const svgElem = document.createElementNS(svgNamespace, "svg");
+    svgElem.setAttribute("viewBox", "-50 -50 100 100");
+    svgElem.setAttribute("fill", "none");
+    //svgElem.setAttribute("stroke", "black");
+    svgElem.setAttribute("stroke-width", "2");
+    return svgElem;
+}
+
+
 export function drawToSVG(svg: SVGSVGElement, vertices: PositionedVertex[], edges: PositionedEdge[]) {
     // TODO: does this actually save time?
     const prevMap = new Map<PositionedVertex, PositionedVertex>();

@@ -9,8 +9,8 @@ export class Pattern {
     private currentRow: number = 0;
     firstStitchID: string;
     baseRadius: number = 0;
-    prevMap = new Map<Vertex, Vertex>();    // mapping stitch to previous one
-    nextMap = new Map<Vertex, Vertex>();    // mapping stitch to following one
+    private prevMap = new Map<Vertex, Vertex>();    // mapping stitch to previous one
+    private nextMap = new Map<Vertex, Vertex>();    // mapping stitch to following one
 
     private parentMap = new Map<Vertex, {parent: Vertex, edge: Edge}[]>();   // all stitches a given stitch has been inserted into
     private insertMap = new Map<Vertex, {child: Vertex, edge: Edge}[]>();   // all stitches inserted into a given stitch
@@ -65,7 +65,6 @@ export class Pattern {
         }
         
         this.addEdge(lastID, firstCh.id, "slst");
-        //arrangeRadially(chains, n/(2*Math.PI)*20, true);
         return hole;
     }
 

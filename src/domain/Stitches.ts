@@ -110,6 +110,8 @@ export class Modifier {
 
 export type EdgeType = "prev" | "slst" | "insert" | "surround" | "support" | "simInsert";
 
+export type StitchMap = Map<string, { stitch: StitchType, modifier: Modifier }>
+
 export class Edge {
     target: Vertex;
     source: Vertex;
@@ -193,6 +195,7 @@ export class Hole extends Vertex {
     constructor(id: string, layer: number, size: number) {
         super(id, StitchTypes.HL, layer);
         this.size = size;
+        this.doRender = false;
     }
 
     serialize(edges: Edge[]) {

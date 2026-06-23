@@ -58,9 +58,9 @@ export function forceCollinearSupport(edges: PositionedEdge[]) {
         const supports = nodes.filter(n => n.data instanceof Support);
 
         for (const sp of supports) {
-            const spEdges = edges.filter(e => e.source == sp && e.data.type == "support");
+            const spEdges = edges.filter(e => e.source === sp && e.data.type === "support");
 
-            if (spEdges.length == 2) {  // assumed that we only ever create support vertices with two base vertices
+            if (spEdges.length === 2) {  // assumed that we only ever create support vertices with two base vertices
                 supportLinks.push({
                     support: sp,
                     v1: spEdges[0].target,

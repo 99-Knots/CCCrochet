@@ -3,7 +3,7 @@ import { createRuleset, breedRulesets, type RowRules, type PatternRules } from '
 
 
 
-class Individual {
+export class Individual {
     readonly pattern: CG.Pattern;
     selected: boolean;
 
@@ -31,7 +31,7 @@ export class GeneticAlgo {
 
     }
 
-    async nextGeneration() {
+    nextGeneration() {
         if(this.currentGen === 0) {
             this.currentPool = [];
             for(let k=0; k<this.numSamples; k++) {
@@ -52,6 +52,7 @@ export class GeneticAlgo {
     resetGeneration() {
         this.currentGen = 0;
         this.currentPool = [];
+        return this.currentPool;
     }
 
     private createRulePool() {
@@ -60,7 +61,7 @@ export class GeneticAlgo {
         const numUnselected = this.numSamples - numSelected;
         const fitness = this.currentPool.map(p => p.selected ? (numSelected ? 0.9 / numSelected : 0) : (numUnselected ? 0.1 / numUnselected : 0));
         const usages = this.currentPool.map(p => p.pattern.usedRules);
-
+        console.log(fitness);
         const matingPool: RulePool[] = [];
         if (parents.length !== fitness.length)
             return []
