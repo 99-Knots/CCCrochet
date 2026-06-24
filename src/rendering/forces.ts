@@ -74,34 +74,15 @@ export function forceCollinearSupport(edges: PositionedEdge[]) {
     return force;
 }
 
-
-
-
-export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVertex>, nextMap: Map<PositionedVertex, PositionedVertex>, strength: number = 0.3) {
+// NOTE: sometimes degenerte cases still occur, maybe just fix first real stitch layer in positions?
+// test: green, yellow -> blue -> green broken
+export function forceAngularOrder(center: {x: number, y: number, z?: number}, prevMap: Map<PositionedVertex, PositionedVertex>, nextMap: Map<PositionedVertex, PositionedVertex>, strength: number = 0.3) {
 
     // list of vertices in prev-next order per layer
     let layerVertices = new Map<number, PositionedVertex[]>();
-
-    function computeCentroid(verts: PositionedVertex[]) {
-        let cx = 0;
-        let cy = 0;
-        let count = 0;
-        for (const v of verts) {
-            if (v.x !== undefined && v.y !== undefined) {
-                cx += v.x; 
-                cy += v.y; 
-                count++;
-            }
-        }
-        return count > 0 ? { cx: cx / count, cy: cy / count } : { cx: 0, cy: 0 };
-    }
-
-    // Normalise an angle to [-PI, PI]
-    function normaliseAngle(a: number): number {
-        while (a > Math.PI)  a -= 2 * Math.PI;
-        while (a < -Math.PI) a += 2 * Math.PI;
-        return a;
-    }
+    let cx = center.x;
+    let cy = center.y;
+    let cz = center.z ?? 0;
 
     force.initialize = function(nodes: PositionedVertex[]) {
         layerVertices = new Map();
@@ -114,7 +95,6 @@ export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVerte
     };
 
     function force(alpha: number) {
-        const centroids = new Map<number, {cx: number, cy: number}>();
 
         for (const [v, next] of nextMap) {
             if (v.data instanceof Hole || v.data instanceof Support) continue;
@@ -123,12 +103,6 @@ export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVerte
             if (v.x === undefined || v.y === undefined) continue;
             if (prev.x === undefined || prev.y === undefined) continue;
             if (next.x === undefined || next.y === undefined) continue;
-
-            if (!centroids.has(v.data.layer)) {
-                const layerVerts = layerVertices.get(v.data.layer) ?? [];
-                centroids.set(v.data.layer, computeCentroid(layerVerts));
-            }
-            const { cx, cy } = centroids.get(v.data.layer)!;
 
             const anglePrev = Math.atan2(prev.y - cy, prev.x - cx);
             const angleNext = Math.atan2(next.y - cy, next.x - cx);
@@ -147,7 +121,7 @@ export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVerte
                 const r = Math.sqrt((v.x - cx) ** 2 + (v.y - cy) ** 2) || 1;
                 const targetX = cx + r * Math.cos(targetAngle);
                 const targetY = cy + r * Math.sin(targetAngle);
-
+                
                 v.vx = (v.vx ?? 0) + (targetX - v.x) * strength * alpha;
                 v.vy = (v.vy ?? 0) + (targetY - v.y) * strength * alpha;
 
@@ -156,4 +130,86 @@ export function forceAngularOrder(prevMap: Map<PositionedVertex, PositionedVerte
     }
 
     return force;
+}
+
+
+// very small impact, but does work, except when parent is a chain
+// 3tog just do not give nice results most of the time in general, everything else seems to work
+// test: green -> red, yellow -> purple -> green broken
+export function forceParentDist(
+    center: PositionedVertex, 
+    parentMap: Map<PositionedVertex, {parent: PositionedVertex, edge: PositionedEdge}[]>, 
+    stretchFactor: number,
+    strength: number = 0.3) {
+
+    // list of vertices in prev-next order per layer
+    let layerVertices = new Map<number, PositionedVertex[]>();
+    let cx = center.x ?? 0;
+    let cy = center.y ?? 0;
+    let cz = center.z ?? 0;
+
+
+    force.initialize = function(nodes: PositionedVertex[]) {
+        layerVertices = new Map();
+        for (const v of nodes) {
+            if (v.data instanceof Hole || v.data instanceof Support) continue;
+            const list = layerVertices.get(v.data.layer) ?? [];
+            list.push(v);
+            layerVertices.set(v.data.layer, list);
+        }
+    };
+    let adjustmentCount = 0;
+    function force(alpha: number) {
+        adjustmentCount = 0;
+        for (const v of parentMap.keys()) {
+            if (v.data instanceof Hole || v.data instanceof Support) continue;
+            if (v.x === undefined || v.y === undefined) continue;
+            const connections = parentMap.get(v)!;
+            let distParentMax = 0;
+            let edgeLength = 0;
+            for(const con of connections) {
+                const {parent, edge} = con;
+                if(parent.x === undefined || parent.y === undefined) continue;
+                const distParent = (parent.x??0 - cx)*(parent.x??0 - cx) + (parent.y??0 - cy)*(parent.y??0 - cy);
+                if (distParent > distParentMax) {
+                    distParentMax = distParent;
+                    edgeLength = edge.data.length;
+                }
+            }
+
+            if (distParentMax == 0)
+                continue;
+
+            const angleSelf = Math.atan2(v.y - cy, v.x - cx);
+            const distSelf = (v.x - cx)*(v.x - cx) + (v.y - cy)*(v.y - cy);
+
+
+            //if(v.data.id == "AAAAAA01321304050")
+                //console.log(Math.sqrt(distSelf) - Math.sqrt(distParentMin), edgeLength, v)
+
+            if (distSelf < distParentMax) {
+                adjustmentCount++
+                console.log(Math.sqrt(distSelf) - Math.sqrt(distParentMax), edgeLength, v)
+
+                const targetDist = Math.sqrt(distParentMax) + edgeLength * stretchFactor;
+                const targetX = cx + targetDist * Math.cos(angleSelf);
+                const targetY = cy + targetDist * Math.sin(angleSelf);
+
+                v.vx = (v.vx ?? 0) + (targetX - v.x) * strength * alpha;
+                v.vy = (v.vy ?? 0) + (targetY - v.y) * strength * alpha;
+
+            }
+        }
+        if (adjustmentCount > 0) console.log(`parentDist: adjusted ${adjustmentCount} vertices, alpha=${alpha}, strength=${strength}`);
+    }
+
+    return force;
+}
+
+
+// Normalise an angle to [-PI, PI]
+function normaliseAngle(a: number): number {
+    while (a > Math.PI)  a -= 2 * Math.PI;
+    while (a < -Math.PI) a += 2 * Math.PI;
+    return a;
 }
