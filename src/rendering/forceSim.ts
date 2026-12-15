@@ -69,16 +69,15 @@ export class ForceSim {
     }
 
     force3D() {
-        const stretchFactor = 8;
+        const stretchFactor = 5;
         const { layers, links, vertices, prevMap, nextMap } = this.createPositioningGraph();
         
 
         // initiate with radial layout with ruffles to reduce twists and crossings
         for (const layer of layers) {
             arrangeRadially(layer, stretchFactor * layer[0].data.layer)
-            const angle = 2 * Math.PI / layer.length;
             for (const v of layer) {
-                v.z = (Math.random() - 0.5) * stretchFactor * 0.5; // random ruffle for the outer layers
+                //v.z = (Math.random() - 0.5) * stretchFactor * 0.5; // random ruffle for the outer layers
             };
         }
 
@@ -96,7 +95,7 @@ export class ForceSim {
         const simulation = forceSimulation(vertices, 3) // adjust strength based on edge type  
             .force("supports", forceCollinearSupport(links))
             .force("link", forceLink<PositionedVertex, PositionedEdge>(links)
-                .distance((e: PositionedEdge) => e.data.length)
+                .distance((e: PositionedEdge) => e.data.length*stretchFactor*2)
                 .strength((e: PositionedEdge) => {
                     switch (e.data.type) {
                         case "support":

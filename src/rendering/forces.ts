@@ -158,9 +158,7 @@ export function forceParentDist(
             layerVertices.set(v.data.layer, list);
         }
     };
-    let adjustmentCount = 0;
     function force(alpha: number) {
-        adjustmentCount = 0;
         for (const v of parentMap.keys()) {
             if (v.data instanceof Hole || v.data instanceof Support) continue;
             if (v.x === undefined || v.y === undefined) continue;
@@ -184,13 +182,7 @@ export function forceParentDist(
             const distSelf = (v.x - cx)*(v.x - cx) + (v.y - cy)*(v.y - cy);
 
 
-            //if(v.data.id == "AAAAAA01321304050")
-                //console.log(Math.sqrt(distSelf) - Math.sqrt(distParentMin), edgeLength, v)
-
             if (distSelf < distParentMax) {
-                adjustmentCount++
-                console.log(Math.sqrt(distSelf) - Math.sqrt(distParentMax), edgeLength, v)
-
                 const targetDist = Math.sqrt(distParentMax) + edgeLength * stretchFactor;
                 const targetX = cx + targetDist * Math.cos(angleSelf);
                 const targetY = cy + targetDist * Math.sin(angleSelf);
@@ -200,7 +192,6 @@ export function forceParentDist(
 
             }
         }
-        if (adjustmentCount > 0) console.log(`parentDist: adjusted ${adjustmentCount} vertices, alpha=${alpha}, strength=${strength}`);
     }
 
     return force;

@@ -148,7 +148,8 @@ export function drawToSVG(svg: SVGSVGElement, vertices: PositionedVertex[], edge
                 let next = prevMapInv.get(v)!;
                 if (!prev)
                      prev =prevMapInv.get(v);
-                    
+                if(!prev)
+                    console.log(v);
                 const dx = (prev?.x ?? 0) - (next.x ??0);
                 const dy = (prev?.y ?? 0) - (next.y ??0);
                 //const distance = Math.sqrt(dx * dx + dy * dy);

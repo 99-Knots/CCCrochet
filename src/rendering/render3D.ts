@@ -149,7 +149,7 @@ export class GraphRenderer {
         this.renderer.setAnimationLoop( this.animate )
 
         window.addEventListener('resize', () => {
-            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 0.5));
+            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             this.renderer.setSize(window.innerWidth, window.innerHeight);
         });
     }

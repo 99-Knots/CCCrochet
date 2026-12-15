@@ -2,6 +2,19 @@ import stitchSymbols from "../assets/stitchSymbols.json"
 
 export type Stitch = "ss" | "sc" | "hdc" | "dc" | "tr" | "ch" | "hole" | "ring" | "support";
 
+export type StitchSymbol = {
+    "symbol": string,
+    "bar"?: boolean,
+    "fill"?: boolean,
+    "height": number,
+    "name": {
+        "en": string,
+        "de": string
+    }
+}
+
+export type StitchSymbolMap = {[name: string]: StitchSymbol}
+
 export class StitchType {
     type: Stitch = "ch";
     category: "ring" | "insert" | "terminal" | "support";
@@ -33,7 +46,7 @@ export class StitchType {
             }
         }
         if(this.type in stitchSymbols)
-            this.symbol = (stitchSymbols as any)[this.type];
+            this.symbol = (stitchSymbols as StitchSymbolMap)[this.type];
     }
 
     toString() {
@@ -67,7 +80,7 @@ export class Modifier {
             this.position = position;
         const temp = this.position + this.type;
         if(temp in stitchSymbols)
-            this.symbol = (stitchSymbols as any)[temp];
+            this.symbol = (stitchSymbols as StitchSymbolMap)[temp];
     }
 
     applyToStitch(stitch: StitchType) {
@@ -197,7 +210,7 @@ export class Hole extends Vertex {
         this.size = size;
         this.doRender = false;
     }
-
+ 
     serialize(edges: Edge[]) {
         return `${this.size}ch${this.labelSymbol(edges)}`;
     }

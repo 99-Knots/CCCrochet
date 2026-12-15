@@ -11,7 +11,7 @@ import type { StitchMap } from './domain/Stitches.ts';
 
 
 const overlay = document.getElementById("overlay");
-const canvas = document.getElementById("canvas")!;
+const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 const contBtn = document.getElementById("cont-btn") as HTMLButtonElement;
 const handToggle = document.getElementById("handToggle") as HTMLInputElement;
 
@@ -83,7 +83,6 @@ document.getElementById("gen-btn")?.addEventListener("click", (async () => {
 contBtn?.addEventListener("click", () => {if(overlay) hideOverlay(overlay);});
 handToggle.addEventListener("change", () => {
     isRighthanded = handToggle.checked;
-    //adjustChartsToHandedness();
     for (const card of cards) {
         card.setHandedness(isRighthanded);
     }
@@ -93,5 +92,4 @@ window.addEventListener("load", async () => {
     setupTutorial();
     resetView();
     generationWorker.postMessage({action: "next", payload: {}});
-    //adjustChartsToHandedness();
 });

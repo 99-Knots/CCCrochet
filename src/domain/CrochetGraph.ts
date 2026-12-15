@@ -118,11 +118,11 @@ export class Pattern {
             if(currentPrev) {
                 // only consider rules that are applicable and do not use more stitches than are available in the previous row
                 // -> every ruleset requires at least one rule that only consumes one stitch!
-                const newRules = this.rowRulesets[this.rowRulesets.length-1].filter( r => r["category"] == currentPrev.type.category && (i+Math.max(...r["consume"]) < previousRowIDs.length) );
+                const newRules = this.rowRulesets[this.rowRulesets.length-1].filter( r => r.category == currentPrev.type.category && (i+Math.max(...r.consume) < previousRowIDs.length) );
                 const idx = selectWeightedRandom(newRules);
                 usedRulesOfRow[idx]++;
                 const r = newRules[idx];
-                const maxConsume = Math.max(...r["consume"]);
+                const maxConsume = Math.max(...r.consume);
 
                 // get all stitches the new ones gets worked into
                 const consumes: Vertex[] = [];

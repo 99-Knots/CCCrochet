@@ -61,7 +61,7 @@ export class GeneticAlgo {
         const numUnselected = this.numSamples - numSelected;
         const fitness = this.currentPool.map(p => p.selected ? (numSelected ? 0.9 / numSelected : 0) : (numUnselected ? 0.1 / numUnselected : 0));
         const usages = this.currentPool.map(p => p.pattern.usedRules);
-        console.log(fitness);
+        //console.log(fitness);
         const matingPool: RulePool[] = [];
         if (parents.length !== fitness.length)
             return []
@@ -91,7 +91,7 @@ export class GeneticAlgo {
         }
         
         // generate pattern from ruleset
-        const pattern = new CG.Pattern();
+        const pattern = new CG.Pattern(0);
         pattern.generate(rowRuleset);
 
         return new Individual(pattern);
